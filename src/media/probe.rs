@@ -162,10 +162,12 @@ fn details(kind: TrackKind, cover: bool, raw: &RawStream, codec_long: &str) -> S
         }
         TrackKind::Audio => {
             if let Some(channels) = raw.channels {
-                match &raw.channel_layout {
-                    Some(layout) => parts.push(tf("{0} canales ({1})", &[&channels, &layout])),
-                    None => parts.push(tf("{0} canales", &[&channels])),
-                }
+                parts.push(match (channels, &raw.channel_layout) {
+                    (1, Some(layout)) => tf("1 canal ({0})", &[&layout]),
+                    (1, None) => t("1 canal").to_string(),
+                    (_, Some(layout)) => tf("{0} canales ({1})", &[&channels, &layout]),
+                    (_, None) => tf("{0} canales", &[&channels]),
+                });
             }
             if let Some(rate) = raw.sample_rate.as_deref().and_then(|r| r.parse::<f64>().ok()) {
                 parts.push(format!("{} kHz", trim_number(rate / 1000.0, 1)));

@@ -118,6 +118,12 @@ pub static TEXTS: &[[&str; 7]] = &[
     ["Datos", "Data", "Daten", "Données", "Dati", "数据", "データ"],
     ["Adjunto", "Attachment", "Anhang", "Pièce jointe", "Allegato", "附件", "添付"],
     ["Carátula", "Cover", "Cover", "Pochette", "Copertina", "封面", "カバー画像"],
+    ["1 canal", "1 channel", "1 Kanal", "1 canal", "1 canale", "1 声道", "1 チャンネル"],
+    ["1 canal ({0})", "1 channel ({0})", "1 Kanal ({0})", "1 canal ({0})", "1 canale ({0})", "1 声道 ({0})", "1 チャンネル ({0})"],
+    ["1 pista", "1 track", "1 Spur", "1 piste", "1 traccia", "1 条轨道", "1 トラック"],
+    ["{0} pistas", "{0} tracks", "{0} Spuren", "{0} pistes", "{0} tracce", "{0} 条轨道", "{0} トラック"],
+    ["1 capítulo", "1 chapter", "1 Kapitel", "1 chapitre", "1 capitolo", "1 个章节", "1 チャプター"],
+    ["{0} capítulos", "{0} chapters", "{0} Kapitel", "{0} chapitres", "{0} capitoli", "{0} 个章节", "{0} チャプター"],
     ["{0} canales", "{0} channels", "{0} Kanäle", "{0} canaux", "{0} canali", "{0} 声道", "{0} チャンネル"],
     ["{0} canales ({1})", "{0} channels ({1})", "{0} Kanäle ({1})", "{0} canaux ({1})", "{0} canali ({1})", "{0} 声道 ({1})", "{0} チャンネル ({1})"],
 

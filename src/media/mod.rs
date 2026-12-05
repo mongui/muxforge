@@ -104,9 +104,15 @@ impl MediaInfo {
         if let Some(size) = self.size {
             parts.push(format_size(size));
         }
-        parts.push(format!("{} pistas", self.streams.len()));
+        parts.push(match self.streams.len() {
+            1 => crate::i18n::t("1 pista").to_string(),
+            n => crate::i18n::tf("{0} pistas", &[&n]),
+        });
         if !self.chapters.is_empty() {
-            parts.push(format!("{} capítulos", self.chapters.len()));
+            parts.push(match self.chapters.len() {
+            1 => crate::i18n::t("1 capítulo").to_string(),
+            n => crate::i18n::tf("{0} capítulos", &[&n]),
+        });
         }
         parts.join(" · ")
     }
