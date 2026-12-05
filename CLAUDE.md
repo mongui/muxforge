@@ -55,7 +55,7 @@ cargo build                 # debug
 cargo run                   # abre la ventana; ffmpeg se encuentra subiendo desde target/debug
 cargo run -- "C:\ruta\video.mp4"   # archivos por línea de comandos = como soltarlos (reemplazan el principal)
 cargo build --release       # target/release/muxforge.exe
-cargo test                  # 22 tests unitarios (sin ffmpeg), 4 e2e ignorados
+cargo test                  # 29 tests unitarios (sin ffmpeg), 4 e2e ignorados
 ```
 
 Tests e2e (ffmpeg real, `#[ignore]`, en `src/mux/mod.rs` módulo `e2e`), desde PowerShell:
@@ -185,7 +185,7 @@ se adapta sola.
 - egui inmediato. Paneles: `Panel::top("main_file")` (archivo principal + resumen + spinner
   "Analizando…"), `Panel::bottom("output")` (destino + combo de formato + Examinar, Iniciar /
   Cancelar + barra de progreso, avisos "⚠ N avisos" con tooltip, estado, "Registro de ffmpeg"
-  plegable, máx. 2000 líneas), `Panel::right("player")` (reproductor, se muestra con el botón "📺 Reproductor" de la fila de pestañas; al ocultarlo se pausa; `Player::update` cada frame solo si está visible), `CentralPanel` con pestañas `Pistas (N)`, `Capítulos (N)`,
+  plegable, máx. 2000 líneas), `Panel::right("player")` (reproductor, se muestra con el botón "📺 Reproductor" de la fila de pestañas; al ocultarlo se pausa; `Player::update` cada frame solo si está visible; barra de tiempo con marcas de capítulo y fila de capítulos ⏪/⏩, combo para saltar, ➕ "añadir aquí" y 📍 "mover el inicio aquí" (mueve el último capítulo elegido con combo/⏪⏩/➕, guardado en `Player::chapter_target`; solo entre el anterior y el siguiente, `chapters::move_start`). Los capítulos salen de `project.chapters`, no de mpv, así que se ven al momento sin recargar. Pantalla completa (botón ⛶, doble clic en el vídeo, Esc para salir; `show_fullscreen` dibuja solo vídeo + controles): se simula con `Decorations(false)` + `Maximized(true)` porque con `ViewportCommand::Fullscreen` la ventana OpenGL deja de presentarse en este PC y la imagen se congela), `CentralPanel` con pestañas `Pistas (N)`, `Capítulos (N)`,
   `Adjuntos (N)`, `Metadatos`.
 - Mientras hay trabajo (`busy()`), paneles superior y central deshabilitados y no se aceptan drops.
 - Tabla de pistas: checkbox incluir (deshabilitado + tooltip con motivo si no es compatible), #

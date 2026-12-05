@@ -22,7 +22,9 @@ built on top of ffmpeg and able to write many containers.
 - **Track extraction** — save any single track to its own file with a suitable extension.
 - **Pre-flight checks** — warnings before muxing: missing languages, several default tracks,
   tracks longer than the video, ASS styles that will be lost, chapters out of range…
-- **Built-in player** (libmpv) to preview audio/subtitle tracks and try delays live.
+- **Built-in player** (libmpv) to preview audio/subtitle tracks and try delays live. It shows the
+  chapters you are editing as marks on the seek bar, jumps between them, adds a chapter at the
+  current position or moves a chapter's start there, and has a full-screen mode.
 - **Multilingual UI** — English, Spanish, German, French, Italian, Chinese and Japanese.
 - Keyboard shortcuts in the track table: ↑/↓, Shift+↑/↓, Ctrl+A, Del, Alt+↑/↓ to move tracks.
 

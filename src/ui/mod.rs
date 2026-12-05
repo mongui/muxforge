@@ -125,6 +125,10 @@ pub struct MuxForgeApp {
     attachments_tab: AttachmentsTab,
     player: Player,
     show_player: bool,
+    /// Reproductor a pantalla completa (solo el vídeo y sus controles).
+    fullscreen: bool,
+    /// Si la ventana estaba maximizada antes de pasar a pantalla completa.
+    was_maximized: bool,
     config: Config,
     /// Componentes que se ofrece descargar (con su casilla marcada o no), a la espera del usuario.
     offer_download: Option<Vec<(Component, bool)>>,
@@ -153,6 +157,8 @@ impl MuxForgeApp {
             attachments_tab: AttachmentsTab::default(),
             player: Player::new(),
             show_player: false,
+            fullscreen: false,
+            was_maximized: false,
             last_output: None,
             config: Config::load(),
             offer_download: None,
@@ -1115,6 +1121,25 @@ impl MuxForgeApp {
     }
 }
 
+impl MuxForgeApp {
+    fn set_fullscreen(&mut self, ctx: &egui::Context, on: bool) {
+        self.fullscreen = on;
+        // No se usa `ViewportCommand::Fullscreen`: con OpenGL, una ventana que cubre exactamente
+        // el monitor deja de presentarse en este equipo (la imagen se congela). Se simula con una
+        // ventana sin bordes maximizada.
+        if on {
+            self.was_maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        } else {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(true));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(self.was_maximized));
+        }
+        // Sin esto el primer fotograma tras el cambio no llega hasta que se mueva el ratón.
+        ctx.request_repaint();
+    }
+}
+
 impl eframe::App for MuxForgeApp {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
@@ -1124,6 +1149,14 @@ impl eframe::App for MuxForgeApp {
         self.handle_shortcuts(&ctx);
 
         let busy = self.busy();
+        if self.fullscreen {
+            self.player.update(&ctx, frame, &self.project);
+            if player_panel::show_fullscreen(&ctx, ui, &self.player, &mut self.project) || !self.show_player {
+                self.set_fullscreen(&ctx, false);
+            }
+            self.confirm_dialog(&ctx);
+            return;
+        }
         egui::Panel::top("main_file").show(ui, |ui| {
             ui.add_enabled_ui(!busy, |ui| self.main_file_ui(ui));
         });
@@ -1131,9 +1164,12 @@ impl eframe::App for MuxForgeApp {
         if self.show_player {
             self.player.update(&ctx, frame, &self.project);
             egui::Panel::right("player").resizable(true).default_size(480.0).show(ui, |ui| {
-                let wants_download = ui.add_enabled_ui(!busy, |ui| player_panel::show(ui, &mut self.player, &mut self.project)).inner;
-                if wants_download {
+                let outcome = ui.add_enabled_ui(!busy, |ui| player_panel::show(ui, &mut self.player, &mut self.project)).inner;
+                if outcome.download {
                     self.offer_download = Some(vec![(Component::Mpv, true)]);
+                }
+                if outcome.toggle_fullscreen {
+                    self.set_fullscreen(&ctx, true);
                 }
             });
         }

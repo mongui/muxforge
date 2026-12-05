@@ -39,6 +39,9 @@ pub struct Player {
     /// Pistas del proyecto elegidas para oír y ver (`None` en subtítulos = ninguno).
     pub audio: Option<u64>,
     pub subtitle: Option<u64>,
+    /// Capítulo elegido en el panel (índice en `project.chapters`), el que mueve "Mover el inicio
+    /// aquí". `Cell` porque los controles solo reciben `&Player`.
+    pub chapter_target: std::cell::Cell<Option<usize>>,
     /// Para no repetir comandos cada frame.
     applied: Applied,
     temp_files: Vec<PathBuf>,
@@ -71,6 +74,7 @@ impl Player {
             added: HashMap::new(),
             audio: None,
             subtitle: None,
+            chapter_target: std::cell::Cell::new(None),
             applied: Applied::default(),
             temp_files: Vec::new(),
         }
@@ -119,6 +123,7 @@ impl Player {
             self.audio = default_track(project, TrackKind::Audio);
             self.subtitle = default_track(project, TrackKind::Subtitle);
             self.added.clear();
+            self.chapter_target.set(None);
             self.applied = Applied::default();
         }
         loop {

@@ -63,6 +63,63 @@ pub fn renumber(chapters: &mut [Chapter]) {
     }
 }
 
+/// Margen para considerar que una posición está en el inicio de un capítulo (los saltos de mpv no
+/// caen siempre en el milisegundo exacto).
+const EPSILON: f64 = 0.05;
+
+/// Índice del capítulo que contiene `position` (lista ordenada), o `None` antes del primero.
+pub fn current(chapters: &[Chapter], position: f64) -> Option<usize> {
+    chapters.iter().rposition(|c| c.start <= position + EPSILON)
+}
+
+/// Destino de "capítulo anterior": el inicio del actual si ya se han visto más de 2 s de él
+/// (como en los reproductores), si no el del anterior.
+pub fn previous_start(chapters: &[Chapter], position: f64) -> Option<f64> {
+    let i = current(chapters, position)?;
+    if position - chapters[i].start > 2.0 || i == 0 {
+        Some(chapters[i].start)
+    } else {
+        Some(chapters[i - 1].start)
+    }
+}
+
+/// Inicio del capítulo siguiente a `position`, si lo hay.
+pub fn next_start(chapters: &[Chapter], position: f64) -> Option<f64> {
+    chapters.iter().map(|c| c.start).find(|&start| start > position + EPSILON)
+}
+
+/// Añade un capítulo en `start` ("Capítulo N" según su posición) y devuelve su índice. Si ya hay
+/// uno en ese instante no añade nada.
+pub fn insert_at(chapters: &mut Vec<Chapter>, start: f64) -> usize {
+    if let Some(i) = chapters.iter().position(|c| (c.start - start).abs() < 0.0005) {
+        return i;
+    }
+    let i = chapters.iter().position(|c| c.start > start).unwrap_or(chapters.len());
+    chapters.insert(i, Chapter { start, title: tf("Capítulo {0}", &[&(i + 1)]) });
+    i
+}
+
+/// Margen mínimo entre capítulos al mover uno, para no dejar capítulos de duración cero.
+const MIN_GAP: f64 = 0.1;
+
+/// Mueve el inicio del capítulo `i` a `start`. Como el final de cada capítulo es el inicio del
+/// siguiente, esto ajusta también su duración y la del anterior. Solo se permite entre el
+/// capítulo anterior y el siguiente (para no cambiar el orden); devuelve si se movió.
+pub fn move_start(chapters: &mut [Chapter], i: usize, start: f64) -> bool {
+    if !can_move(chapters, i, start) {
+        return false;
+    }
+    chapters[i].start = (start.max(0.0) * 1000.0).round() / 1000.0;
+    true
+}
+
+pub fn can_move(chapters: &[Chapter], i: usize, start: f64) -> bool {
+    let Some(_) = chapters.get(i) else { return false };
+    let after_previous = i == 0 || start >= chapters[i - 1].start + MIN_GAP;
+    let before_next = chapters.get(i + 1).is_none_or(|next| start <= next.start - MIN_GAP);
+    start >= 0.0 && after_previous && before_next
+}
+
 pub fn is_ogm(text: &str) -> bool {
     text.lines().any(|line| line.trim_start().to_ascii_uppercase().starts_with("CHAPTER"))
         && !text.trim_start().starts_with(";FFMETADATA")
@@ -136,6 +193,40 @@ mod tests {
 
     fn ch(start: f64, title: &str) -> Chapter {
         Chapter { start, title: title.into() }
+    }
+
+    #[test]
+    fn navigation() {
+        let list = vec![ch(0.0, "a"), ch(60.0, "b"), ch(120.0, "c")];
+        assert_eq!(current(&list, 59.0), Some(0));
+        assert_eq!(current(&list, 59.98), Some(1));
+        assert_eq!(next_start(&list, 60.0), Some(120.0));
+        assert_eq!(next_start(&list, 130.0), None);
+        assert_eq!(previous_start(&list, 61.0), Some(0.0));
+        assert_eq!(previous_start(&list, 70.0), Some(60.0));
+        assert_eq!(previous_start(&list, 1.0), Some(0.0));
+        assert_eq!(current(&[ch(10.0, "x")], 5.0), None);
+    }
+
+    #[test]
+    fn move_start_stays_between_neighbours() {
+        let mut list = vec![ch(0.0, "a"), ch(60.0, "b"), ch(120.0, "c")];
+        assert!(move_start(&mut list, 1, 55.5));
+        assert_eq!(list[1].start, 55.5);
+        assert!(!move_start(&mut list, 1, 130.0));
+        assert!(!move_start(&mut list, 1, 0.0));
+        assert!(move_start(&mut list, 0, 10.0));
+        assert!(move_start(&mut list, 2, 500.0));
+        assert!(!move_start(&mut list, 3, 1.0));
+    }
+
+    #[test]
+    fn insert_keeps_order() {
+        let mut list = vec![ch(0.0, "a"), ch(60.0, "b")];
+        assert_eq!(insert_at(&mut list, 30.0), 1);
+        assert_eq!(list[1].start, 30.0);
+        assert_eq!(insert_at(&mut list, 30.0), 1);
+        assert_eq!(list.len(), 3);
     }
 
     #[test]
