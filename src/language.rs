@@ -68,7 +68,7 @@ pub fn find(code: &str) -> Option<&'static Language> {
 /// Texto para mostrar: "spa — Español", o el código tal cual si no se conoce.
 pub fn display(code: &str) -> String {
     match find(code) {
-        Some(lang) => format!("{} — {}", code, lang.name),
+        Some(lang) => format!("{} — {}", code, crate::i18n::t(lang.name)),
         None if code.is_empty() => UNDEFINED.to_string(),
         None => code.to_string(),
     }
