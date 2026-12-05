@@ -1,0 +1,12 @@
+/target
+# Herramientas externas y vídeos de prueba (no se versionan)
+/ffmpeg.exe
+/ffprobe.exe
+*.mp4
+*.mkv
+/backups
+/libmpv-2.dll
+/muxforge.ini
+/logs
+*.log
+*.zip
